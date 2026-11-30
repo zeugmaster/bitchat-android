@@ -43,6 +43,7 @@ class CommandProcessor(
             "/j", "/join" -> handleJoinCommand(parts, myPeerID)
             "/m", "/msg" -> handleMessageCommand(parts, meshService, viewModel)
             "/pay" -> handlePayCommand(command, meshService, myPeerID, onSendMessage, viewModel)
+            "/wallet" -> handleWalletCommand(parts.drop(1).filter { it.isNotBlank() }, viewModel)
             "/w" -> handleWhoCommand(meshService, viewModel)
             "/clear" -> handleClearCommand()
             "/pass" -> handlePassCommand(parts, myPeerID)
@@ -366,6 +367,16 @@ class CommandProcessor(
         messageManager.addMessage(systemMessage)
     }
 
+    /** `/wallet` — balance, settle and top-up status; `/wallet fund <sats>` — Lightning invoice. */
+    private fun handleWalletCommand(args: List<String>, viewModel: ChatViewModel?) {
+        val amount = args.getOrNull(1)?.toLongOrNull()
+        when {
+            args.isEmpty() -> viewModel?.cashuWallet(null)
+            args.size == 2 && args[0].equals("fund", ignoreCase = true) && amount != null && amount > 0 -> viewModel?.cashuWallet(amount)
+            else -> addSystemMessage("usage: /wallet — balance · /wallet fund <sats> — top up over lightning")
+        }
+    }
+
     private fun handlePayCommand(
         command: String,
         meshService: MeshService,
@@ -376,6 +387,14 @@ class CommandProcessor(
         val args = command.trim().split(Regex("\\s+")).drop(1)
         if (args.isEmpty()) {
             addSystemMessage("usage: /pay <cashu token> [public] — Cashu tokens are bearer instruments")
+            return
+        }
+
+        // `/pay <sats>` pays from the built-in wallet with device-attested ecash.
+        args.singleOrNull()?.toLongOrNull()?.let { amount ->
+            val peer = state.getSelectedPrivateChatPeerValue()
+            if (peer == null) addSystemMessage("open a private chat to pay someone: /pay <sats>")
+            else viewModel?.cashuPay(amount, peer)
             return
         }
 
@@ -430,7 +449,7 @@ class CommandProcessor(
         )
     }
 
-    private fun addSystemMessage(content: String) {
+    internal fun addSystemMessage(content: String) {
         val message = BitchatMessage(
             sender = "system",
             content = content,

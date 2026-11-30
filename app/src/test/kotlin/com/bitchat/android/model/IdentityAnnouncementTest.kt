@@ -88,18 +88,20 @@ class IdentityAnnouncementTest {
     }
 
     @Test
-    fun `local announcement send advertises private media`() {
+    fun `local announcement send advertises private media and cashu offline pay`() {
         val encoded = IdentityAnnouncement.forLocalPeer(nickname, noiseKey, signingKey).encode()!!
 
+        // Bits 8 (private media) and 21 (cashu v2 offline pay), minimal little-endian.
         assertArrayEquals(
-            byteArrayOf(0x05, 0x02, 0x00, 0x01),
-            encoded.takeLast(4).toByteArray()
+            byteArrayOf(0x05, 0x03, 0x00, 0x01, 0x20),
+            encoded.takeLast(5).toByteArray()
         )
-        assertTrue(
-            IdentityAnnouncement.decode(encoded)!!
-                .capabilities!!
-                .contains(PeerCapabilities.PRIVATE_MEDIA)
+        val capabilities = IdentityAnnouncement.decode(encoded)!!.capabilities!!
+        assertTrue(capabilities.contains(PeerCapabilities.PRIVATE_MEDIA))
+        assertTrue(capabilities.contains(PeerCapabilities.CASHU_OFFLINE_PAY))
+        assertEquals(
+            PeerCapabilities(PeerCapabilities.PRIVATE_MEDIA.rawValue or PeerCapabilities.CASHU_OFFLINE_PAY.rawValue),
+            PeerCapabilities.LOCAL_SUPPORTED
         )
-        assertEquals(PeerCapabilities.PRIVATE_MEDIA, PeerCapabilities.LOCAL_SUPPORTED)
     }
 }

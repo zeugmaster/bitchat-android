@@ -143,6 +143,14 @@ class UnifiedMeshService(
         }
     }
 
+    override fun sendCashuPayment(peerID: String, payload: ByteArray) {
+        if (isBleReady(peerID)) bluetooth.sendCashuPayment(peerID, payload)
+    }
+
+    override fun sendCashuAck(peerID: String, paymentID: String) {
+        if (isBleReady(peerID)) bluetooth.sendCashuAck(peerID, paymentID)
+    }
+
     override fun sendVerifyResponse(peerID: String, noiseKeyHex: String, nonceA: ByteArray) {
         when {
             isBleReady(peerID) -> bluetooth.sendVerifyResponse(peerID, noiseKeyHex, nonceA)
@@ -412,6 +420,10 @@ class UnifiedMeshService(
 
     override fun didReceiveVerifyResponse(peerID: String, payload: ByteArray, timestampMs: Long) {
         delegate?.didReceiveVerifyResponse(peerID, payload, timestampMs)
+    }
+
+    override fun didReceiveCashuPayment(peerID: String, payload: ByteArray) {
+        delegate?.didReceiveCashuPayment(peerID, payload)
     }
 
     override fun didResolvePrivateMediaPolicy(peerID: String) {

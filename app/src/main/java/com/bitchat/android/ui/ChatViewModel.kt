@@ -178,6 +178,22 @@ class ChatViewModel(
         privateChatManager,
         viewModelScope
     )
+    private val cashuPayments = com.bitchat.android.cashu.CashuPayments(
+        application.applicationContext,
+        viewModelScope,
+        mesh = { mesh },
+        notify = { text -> viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) { commandProcessor.addSystemMessage(text) } },
+        deliver = { message -> viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) { meshDelegateHandler.didReceiveMessage(message) } }
+    ).also { it.start() }
+
+    /** `/pay <sats>` in a private chat: device-attested ecash from the built-in wallet. */
+    fun cashuPay(amount: Long, conversationPeerID: String) {
+        val peerID = com.bitchat.android.services.ContactDirectory.resolve(conversationPeerID).meshPeerID ?: conversationPeerID
+        cashuPayments.pay(amount, peerID)
+    }
+
+    fun cashuWallet(fund: Long?) = cashuPayments.wallet(fund)
+
     private val notificationManager = NotificationManager(
       application.applicationContext,
       NotificationManagerCompat.from(application.applicationContext)
@@ -1218,6 +1234,7 @@ class ChatViewModel(
                 com.bitchat.android.services.MessageRouter
                     .getInstance(getApplication(), mesh)
                     .onSessionEstablished(peerID)
+                cashuPayments.onSessionEstablished(peerID)
             }
         }
         // Update fingerprint mappings from centralized manager
@@ -1391,7 +1408,12 @@ class ChatViewModel(
         meshDelegateHandler.didReceiveChannelLeave(channel, fromPeer)
     }
     
+    override fun didReceiveCashuPayment(peerID: String, payload: ByteArray) {
+        cashuPayments.onPayment(peerID, payload)
+    }
+
     override fun didReceiveDeliveryAck(messageID: String, recipientPeerID: String) {
+        cashuPayments.onDelivered(messageID)
         meshDelegateHandler.didReceiveDeliveryAck(messageID, recipientPeerID)
     }
     
@@ -1446,6 +1468,8 @@ class ChatViewModel(
                 .getInstance(getApplication())
                 .disableLocationServices()
         } catch (_: Exception) { }
+
+        try { cashuPayments.panicWipe() } catch (_: Exception) { }
 
         // A pending one-shot downgrade confirmation must not survive panic or
         // become actionable against the fresh post-wipe identity.

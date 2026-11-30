@@ -34,7 +34,7 @@ android {
         applicationId = "com.bitchat.droid"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 42
+        versionCode = 43
         versionName = "2.2.0"
         buildConfigField(
             "String",
@@ -169,6 +169,9 @@ dependencies {
     // Cryptography
     implementation(libs.bundles.cryptography)
     
+    // Cashu wallet
+    implementation(libs.cdk.kotlin)
+
     // JSON
     implementation(libs.gson)
     

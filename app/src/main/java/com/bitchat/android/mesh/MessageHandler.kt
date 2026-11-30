@@ -199,6 +199,9 @@ class MessageHandler(private val myPeerID: String, private val appContext: andro
                 com.bitchat.android.model.NoisePayloadType.VERIFY_RESPONSE -> {
                     delegate?.onVerifyResponseReceived(peerID, noisePayload.data, packet.timestamp.toLong())
                 }
+                com.bitchat.android.model.NoisePayloadType.CASHU_PAYMENT -> {
+                    delegate?.onCashuPaymentReceived(peerID, noisePayload.data)
+                }
             }
             
         } catch (e: Exception) {
@@ -738,4 +741,5 @@ interface MessageHandlerDelegate {
     fun onReadReceiptReceived(messageID: String, peerID: String)
     fun onVerifyChallengeReceived(peerID: String, payload: ByteArray, timestampMs: Long)
     fun onVerifyResponseReceived(peerID: String, payload: ByteArray, timestampMs: Long)
+    fun onCashuPaymentReceived(peerID: String, payload: ByteArray) {}
 }

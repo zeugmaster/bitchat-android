@@ -19,6 +19,10 @@ interface MeshService {
     fun sendFavoriteNotification(peerID: String, isFavorite: Boolean) {}
     fun sendVerifyChallenge(peerID: String, noiseKeyHex: String, nonceA: ByteArray)
     fun sendVerifyResponse(peerID: String, noiseKeyHex: String, nonceA: ByteArray)
+    /** Sends a device-attested Cashu payment over an established Noise session. */
+    fun sendCashuPayment(peerID: String, payload: ByteArray) {}
+    /** Acknowledges an accepted Cashu payment with a DELIVERED receipt carrying its ID. */
+    fun sendCashuAck(peerID: String, paymentID: String) {}
     fun sendFileBroadcast(file: BitchatFilePacket)
     fun sendFilePrivate(recipientPeerID: String, file: BitchatFilePacket)
     fun sendVoiceFrame(recipientPeerID: String?, payload: ByteArray)

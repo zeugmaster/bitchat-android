@@ -542,6 +542,10 @@ class BluetoothMeshService(private val context: Context) : TransportBridgeServic
             override fun onVerifyResponseReceived(peerID: String, payload: ByteArray, timestampMs: Long) {
                 delegate?.didReceiveVerifyResponse(peerID, payload, timestampMs)
             }
+
+            override fun onCashuPaymentReceived(peerID: String, payload: ByteArray) {
+                delegate?.didReceiveCashuPayment(peerID, payload)
+            }
         }
         
         // PacketProcessor delegates
@@ -1204,6 +1208,14 @@ class BluetoothMeshService(private val context: Context) : TransportBridgeServic
             data = tlv
         )
         sendNoisePayloadToPeer(payload, peerID, "verify response")
+    }
+
+    fun sendCashuPayment(peerID: String, payload: ByteArray) {
+        sendNoisePayloadToPeer(NoisePayload(NoisePayloadType.CASHU_PAYMENT, payload), peerID, "cashu payment")
+    }
+
+    fun sendCashuAck(peerID: String, paymentID: String) {
+        sendNoisePayloadToPeer(NoisePayload(NoisePayloadType.DELIVERED, paymentID.toByteArray(Charsets.UTF_8)), peerID, "cashu ack")
     }
 
     private fun sendNoisePayloadToPeer(payload: NoisePayload, recipientPeerID: String, label: String) {
